@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tecovas QR Code Generator</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #F7F1E8;
+      color: #2C1810;
+      min-height: 100vh;
+    }
+
+    header {
+      background: #2C1810;
+      color: #F7F1E8;
+      padding: 18px 32px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    header .logo-text {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    header .logo-divider {
+      width: 1px;
+      height: 24px;
+      background: rgba(247,241,232,0.3);
+    }
+
+    header .subtitle {
+      font-size: 13px;
+      color: rgba(247,241,232,0.7);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 32px 24px;
+      display: grid;
+      grid-template-columns: 1fr 380px;
+      gap: 28px;
+      align-items: start;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 2px 12px rgba(44,24,16,0.08);
+      overflow: hidden;
+    }
+
+    .card-header {
+      background: #2C1810;
+      color: #F7F1E8;
+      padding: 14px 20px;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .card-body {
+      padding: 24px;
+    }
+
+    /* Mode Toggle */
+    .mode-toggle {
+      display: flex;
+      background: #F7F1E8;
+      border-radius: 8px;
+      padding: 3px;
+      margin-bottom: 24px;
+      gap: 2px;
+    }
+
+    .mode-btn {
+      flex: 1;
+      padding: 9px 12px;
+      border: none;
+      background: transparent;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      color: #7A5C4A;
+      transition: all 0.18s;
+    }
+
+    .mode-btn.active {
+      background: #2C1810;
+      color: #F7F1E8;
+    }
+
+    /* Sections */
+    .section {
+      margin-bottom: 22px;
+    }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #7A5C4A;
+      margin-bottom: 8px;
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: #4A2C1A;
+      margin-bottom: 5px;
+    }
+
+    input[type="text"], input[type="url"], textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1.5px solid #E0D0C0;
+      border-radius: 7px;
+      font-size: 13px;
+      color: #2C1810;
+      background: #FDFAF7;
+      transition: border-color 0.15s;
+      outline: none;
+      font-family: inherit;
+    }
+
+    input[type="text"]:focus, input[type="url"]:focus, textarea:focus {
+      border-color: #8B5E3C;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 80px;
+      font-family: 'Monaco', 'Menlo', monospace;
+      font-size: 11px;
+    }
+
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .field-row .field { margin-bottom: 0; }
+
+    .field {
+      margin-bottom: 10px;
+    }
+
+    .extracted-url {
+      margin-top: 8px;
+      padding: 8px 12px;
+      background: #F0F8F0;
+      border: 1.5px solid #A8D8A8;
+      border-radius: 7px;
+      font-size: 11px;
+      color: #2A6A2A;
+      font-family: 'Monaco', 'Menlo', monospace;
+      word-break: break-all;
+      display: none;
+    }
+
+    .extracted-url.visible { display: block; }
+
+    .extracted-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #4A8A4A;
+      margin-bottom: 3px;
+    }
+
+    .utm-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .utm-grid .field {
+      margin-bottom: 0;
+    }
+
+    /* UTM preset chips */
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 6px;
+    }
+
+    .preset-chip {
+      padding: 3px 9px;
+      border-radius: 20px;
+      border: 1px solid #C8A882;
+      background: #FFF8F0;
+      font-size: 11px;
+      color: #7A5C3A;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+
+    .preset-chip:hover {
+      background: #8B5E3C;
+      color: white;
+      border-color: #8B5E3C;
+    }
+
+    /* Divider */
+    .divider {
+      border: none;
+      border-top: 1px solid #EDE0D0;
+      margin: 20px 0;
+    }
+
+    /* Size slider */
+    .size-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .size-row input[type="range"] {
+      flex: 1;
+      accent-color: #8B5E3C;
+    }
+
+    .size-row span {
+      font-size: 12px;
+      font-weight: 600;
+      color: #4A2C1A;
+      width: 60px;
+    }
+
+    /* Preview panel */
+    .preview-panel .card-body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+      padding: 28px 24px;
+    }
+
+    #qr-container {
+      background: white;
+      border-radius: 10px;
+      padding: 18px;
+      box-shadow: 0 2px 12px rgba(44,24,16,0.1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 180px;
+      min-width: 180px;
+    }
+
+    #qr-placeholder {
+      text-align: center;
+      color: #B09080;
+      font-size: 13px;
+    }
+
+    #qr-placeholder .icon {
+      font-size: 36px;
+      margin-bottom: 8px;
+    }
+
+    .final-url-box {
+      width: 100%;
+      background: #F7F1E8;
+      border-radius: 8px;
+      padding: 12px 14px;
+    }
+
+    .final-url-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #7A5C4A;
+      margin-bottom: 6px;
+    }
+
+    .final-url-text {
+      font-size: 11px;
+      font-family: 'Monaco', 'Menlo', monospace;
+      color: #2C1810;
+      word-break: break-all;
+      line-height: 1.5;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .btn {
+      flex: 1;
+      padding: 11px 16px;
+      border-radius: 8px;
+      border: none;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-primary {
+      background: #2C1810;
+      color: #F7F1E8;
+    }
+
+    .btn-primary:hover { background: #4A2C1A; }
+
+    .btn-secondary {
+      background: #F7F1E8;
+      color: #4A2C1A;
+      border: 1.5px solid #C8A882;
+    }
+
+    .btn-secondary:hover { background: #EDE0D0; }
+
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: #2C1810;
+      color: #F7F1E8;
+      padding: 12px 18px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: all 0.25s;
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Responsive */
+    @media (max-width: 760px) {
+      .container {
+        grid-template-columns: 1fr;
+        padding: 16px;
+      }
+      .utm-grid { grid-template-columns: 1fr; }
+    }
+
+    .badge {
+      display: inline-block;
+      background: #C8A882;
+      color: #2C1810;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-left: 6px;
+    }
+
+    /* iframe mode toggle */
+    #iframe-section { display: none; }
+    #url-section.hidden { display: none; }
+    #iframe-section.visible { display: block; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo-text">Tecovas</div>
+  <div class="logo-divider"></div>
+  <div class="subtitle">QR Code Generator</div>
+</header>
+
+<div class="container">
+
+  <!-- LEFT: Config Panel -->
+  <div>
+    <div class="card">
+      <div class="card-header">1 &mdash; Destination URL</div>
+      <div class="card-body">
+
+        <!-- Mode Toggle -->
+        <div class="mode-toggle">
+          <button class="mode-btn active" id="btn-direct" onclick="setMode('direct')">Direct URL</button>
+          <button class="mode-btn" id="btn-iframe" onclick="setMode('iframe')">
+            From iframe Code <span class="badge">New</span>
+          </button>
+        </div>
+
+        <!-- Direct URL Mode -->
+        <div id="url-section">
+          <div class="field">
+            <label for="base-url">Destination URL</label>
+            <input type="url" id="base-url" placeholder="https://www.tecovas.com/p/motogp-austin"
+              oninput="updateQR()" />
+          </div>
+        </div>
+
+        <!-- iframe Mode -->
+        <div id="iframe-section">
+          <div class="field">
+            <label for="iframe-input">Paste iframe Embed Code</label>
+            <textarea id="iframe-input" placeholder='<iframe frameborder="0" src="https://app.viralsweep.com/sweeps/widget/667fe9-223618?framed=1" width="600" height="1000">Not Supported</iframe>' oninput="parseIframe()"></textarea>
+          </div>
+
+          <div class="extracted-url" id="extracted-display">
+            <div class="extracted-label">&#10003; Extracted URL</div>
+            <div id="extracted-text"></div>
+          </div>
+
+          <div class="field" style="margin-top: 14px;">
+            <label for="override-url">Landing Page URL (QR code destination)</label>
+            <input type="url" id="override-url" placeholder="https://www.tecovas.com/p/motogp-austin"
+              oninput="updateQR()" />
+            <div style="font-size: 11px; color: #7A5C4A; margin-top: 5px; line-height: 1.4;">
+              The QR code points to this Tecovas landing page. The iframe widget is embedded there.
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="card" style="margin-top: 20px;">
+      <div class="card-header">2 &mdash; UTM Parameters <span style="font-size: 11px; font-weight: 400; opacity: 0.7; letter-spacing: 0;">&mdash; optional, for campaign tracking</span></div>
+      <div class="card-body">
+
+        <div class="utm-grid">
+          <div class="field">
+            <label for="utm-source">utm_source</label>
+            <input type="text" id="utm-source" placeholder="e.g. motogp_austin" oninput="updateQR()" />
+            <div class="presets">
+              <span class="preset-chip" onclick="setPreset('utm-source', 'qr_code')">qr_code</span>
+              <span class="preset-chip" onclick="setPreset('utm-source', 'event')">event</span>
+              <span class="preset-chip" onclick="setPreset('utm-source', 'print')">print</span>
+            </div>
+          </div>
+          <div class="field">
+            <label for="utm-medium">utm_medium</label>
+            <input type="text" id="utm-medium" placeholder="e.g. qr" oninput="updateQR()" />
+            <div class="presets">
+              <span class="preset-chip" onclick="setPreset('utm-medium', 'qr')">qr</span>
+              <span class="preset-chip" onclick="setPreset('utm-medium', 'offline')">offline</span>
+              <span class="preset-chip" onclick="setPreset('utm-medium', 'signage')">signage</span>
+            </div>
+          </div>
+          <div class="field">
+            <label for="utm-campaign">utm_campaign</label>
+            <input type="text" id="utm-campaign" placeholder="e.g. motogp_giveaway_2026" oninput="updateQR()" />
+          </div>
+          <div class="field">
+            <label for="utm-content">utm_content</label>
+            <input type="text" id="utm-content" placeholder="e.g. booth_banner" oninput="updateQR()" />
+          </div>
+        </div>
+
+        <div class="field" style="margin-top: 2px;">
+          <label for="utm-term">utm_term <span style="font-weight:400; color:#9A7A6A;">(optional)</span></label>
+          <input type="text" id="utm-term" placeholder="e.g. boot_giveaway" oninput="updateQR()" />
+        </div>
+
+        <hr class="divider" />
+
+        <div class="field">
+          <label>QR Code Size</label>
+          <div class="size-row">
+            <input type="range" id="qr-size" min="128" max="512" value="256" step="32"
+              oninput="updateQR(); document.getElementById('size-label').textContent = this.value + 'px'" />
+            <span id="size-label">256px</span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT: Preview Panel -->
+  <div class="preview-panel">
+    <div class="card">
+      <div class="card-header">Preview &amp; Download</div>
+      <div class="card-body">
+
+        <div id="qr-container">
+          <div id="qr-placeholder">
+            <div class="icon">&#9638;</div>
+            Enter a URL to<br/>generate your QR code
+          </div>
+          <div id="qr-code" style="display:none;"></div>
+        </div>
+
+        <div class="final-url-box" id="url-preview-box">
+          <div class="final-url-label">Final URL</div>
+          <div class="final-url-text" id="final-url-display">&mdash;</div>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn btn-primary" id="download-btn" onclick="downloadQR()" disabled>
+            &darr; Download PNG
+          </button>
+          <button class="btn btn-secondary" id="copy-btn" onclick="copyURL()" disabled>
+            &#10697; Copy URL
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- History -->
+    <div class="card" style="margin-top: 20px;">
+      <div class="card-header">Session History</div>
+      <div class="card-body" style="padding: 16px;">
+        <div id="history-list" style="font-size: 12px; color: #7A5C4A;">
+          Generated QR codes will appear here.
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  let currentURL = '';
+  let qrInstance = null;
+  let mode = 'direct';
+  let sessionHistory = [];
+
+  function setMode(m) {
+    mode = m;
+    document.getElementById('btn-direct').classList.toggle('active', m === 'direct');
+    document.getElementById('btn-iframe').classList.toggle('active', m === 'iframe');
+
+    const urlSection = document.getElementById('url-section');
+    const iframeSection = document.getElementById('iframe-section');
+
+    if (m === 'direct') {
+      urlSection.classList.remove('hidden');
+      iframeSection.classList.remove('visible');
+      iframeSection.style.display = 'none';
+    } else {
+      urlSection.classList.add('hidden');
+      iframeSection.style.display = 'block';
+      iframeSection.classList.add('visible');
+    }
+    updateQR();
+  }
+
+  function parseIframe() {
+    const raw = document.getElementById('iframe-input').value.trim();
+    const extracted = document.getElementById('extracted-display');
+    const extractedText = document.getElementById('extracted-text');
+
+    if (!raw) {
+      extracted.classList.remove('visible');
+      return;
+    }
+
+    // Try to extract src attribute
+    const srcMatch = raw.match(/src\s*=\s*["']([^"']+)["']/i);
+    if (srcMatch) {
+      extractedText.textContent = srcMatch[1];
+      extracted.classList.add('visible');
+    } else {
+      extractedText.textContent = 'Could not find a src URL in this code.';
+      extracted.classList.add('visible');
+    }
+    updateQR();
+  }
+
+  function getBaseURL() {
+    if (mode === 'direct') {
+      return document.getElementById('base-url').value.trim();
+    } else {
+      return document.getElementById('override-url').value.trim();
+    }
+  }
+
+  function buildFinalURL() {
+    const base = getBaseURL();
+    if (!base) return '';
+
+    const params = new URLSearchParams();
+    const fields = ['utm-source', 'utm-medium', 'utm-campaign', 'utm-content', 'utm-term'];
+    const keys   = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'];
+
+    fields.forEach((id, i) => {
+      const val = document.getElementById(id).value.trim();
+      if (val) params.set(keys[i], val);
+    });
+
+    const queryStr = params.toString();
+    if (!queryStr) return base;
+
+    const separator = base.includes('?') ? '&' : '?';
+    return base + separator + queryStr;
+  }
+
+  function updateQR() {
+    const finalURL = buildFinalURL();
+    const urlDisplay = document.getElementById('final-url-display');
+    const downloadBtn = document.getElementById('download-btn');
+    const copyBtn = document.getElementById('copy-btn');
+    const qrContainer = document.getElementById('qr-code');
+    const placeholder = document.getElementById('qr-placeholder');
+
+    if (!finalURL) {
+      urlDisplay.textContent = '\u2014';
+      downloadBtn.disabled = true;
+      copyBtn.disabled = true;
+      qrContainer.style.display = 'none';
+      placeholder.style.display = 'block';
+      currentURL = '';
+      return;
+    }
+
+    currentURL = finalURL;
+    urlDisplay.textContent = finalURL;
+    downloadBtn.disabled = false;
+    copyBtn.disabled = false;
+
+    // Generate QR
+    const size = parseInt(document.getElementById('qr-size').value);
+    qrContainer.innerHTML = '';
+    qrContainer.style.display = 'block';
+    placeholder.style.display = 'none';
+
+    try {
+      qrInstance = new QRCode(qrContainer, {
+        text: finalURL,
+        width: size,
+        height: size,
+        colorDark: '#2C1810',
+        colorLight: '#ffffff',
+        correctLevel: QRCode.CorrectLevel.H
+      });
+    } catch(e) {
+      qrContainer.innerHTML = '<div style="color:#c0392b;font-size:12px;">URL too long for QR code. Shorten with UTMs.</div>';
+    }
+  }
+
+  function downloadQR() {
+    if (!currentURL) return;
+
+    const canvas = document.querySelector('#qr-code canvas');
+    const img = document.querySelector('#qr-code img');
+    let dataURL;
+
+    if (canvas) {
+      dataURL = canvas.toDataURL('image/png');
+    } else if (img) {
+      // Fallback: draw img onto canvas
+      const c = document.createElement('canvas');
+      const size = parseInt(document.getElementById('qr-size').value);
+      c.width = size;
+      c.height = size;
+      const ctx = c.getContext('2d');
+      ctx.drawImage(img, 0, 0);
+      dataURL = c.toDataURL('image/png');
+    } else {
+      showToast('No QR code to download.');
+      return;
+    }
+
+    // Generate filename from campaign or URL
+    const campaign = document.getElementById('utm-campaign').value.trim();
+    const source = document.getElementById('utm-source').value.trim();
+    let filename = 'qr_code';
+    if (campaign) filename = 'qr_' + campaign.replace(/\s+/g, '_');
+    else if (source) filename = 'qr_' + source.replace(/\s+/g, '_');
+    filename += '_' + new Date().toISOString().slice(0,10);
+
+    const a = document.createElement('a');
+    a.href = dataURL;
+    a.download = filename + '.png';
+    a.click();
+
+    // Add to history
+    addToHistory(currentURL, filename);
+    showToast('\u2713 QR code downloaded as ' + filename + '.png');
+  }
+
+  function copyURL() {
+    if (!currentURL) return;
+    navigator.clipboard.writeText(currentURL).then(() => {
+      showToast('\u2713 URL copied to clipboard');
+    });
+  }
+
+  function setPreset(id, value) {
+    document.getElementById(id).value = value;
+    updateQR();
+  }
+
+  function addToHistory(url, filename) {
+    const now = new Date();
+    const time = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    sessionHistory.unshift({ url, filename, time });
+
+    const list = document.getElementById('history-list');
+    list.innerHTML = '';
+
+    if (sessionHistory.length === 0) {
+      list.innerHTML = '<span style="color:#9A7A6A;">No QR codes generated yet.</span>';
+      return;
+    }
+
+    sessionHistory.slice(0, 5).forEach(item => {
+      const div = document.createElement('div');
+      div.style.cssText = 'padding: 8px 0; border-bottom: 1px solid #EDE0D0; cursor: pointer;';
+      div.innerHTML = `
+        <div style="font-weight:600; color:#2C1810; font-size:12px;">${item.filename}.png</div>
+        <div style="color:#9A7A6A; font-size:10px; margin-top:2px; word-break:break-all;">${item.url.length > 60 ? item.url.slice(0,60)+'\u2026' : item.url}</div>
+        <div style="color:#B0907A; font-size:10px;">${item.time}</div>
+      `;
+      div.title = 'Click to reload this URL';
+      div.onclick = () => {
+        if (mode === 'direct') {
+          document.getElementById('base-url').value = item.url.split('?')[0];
+        }
+        updateQR();
+      };
+      list.appendChild(div);
+    });
+  }
+
+  function showToast(msg) {
+    const toast = document.getElementById('toast');
+    toast.textContent = msg;
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 2800);
+  }
+</script>
+
+</body>
+</html>
